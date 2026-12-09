@@ -620,17 +620,18 @@ if modulo_activo == MOD_RELEVAMIENTO:
                     cant_altos = sum(1 for d in desvios_detectados if "alto" in str(d.get("nivel_riesgo", "")).lower())
                     registrar_trabajo("Informe de Relevamiento", empresa, sector, len(desvios_detectados), cant_altos)
                     
-                    st.session_state["ultimo_relevamiento"] = datos
+                    st.session_state["rel_base"] = f"{empresa.replace(' ', '_')}_{fecha}"
                     st.session_state["rel_word"] = generar_word_relevamiento(datos, fotos_subidas)
                     st.session_state["rel_pdf"] = generar_pdf_relevamiento(datos, fotos_subidas)
                     st.session_state["rel_excel"] = generar_excel_seguimiento(desvios_detectados)
-                    st.session_state["rel_base"] = f"{empresa.replace(' ', '_')}_{fecha}"
+                    st.session_state["ultimo_relevamiento"] = datos
                     
                 except Exception as e:
                     st.error(f"Error al generar: {e}")
 
-    if "ultimo_relevamiento" in st.session_state:
+    if "ultimo_relevamiento" in st.session_state and "rel_word" in st.session_state:
         datos_guardados = st.session_state["ultimo_relevamiento"]
+        base_rel = st.session_state.get("rel_base", f"Informe_{fecha}")
         st.success("✅ Documentación lista para descargar y registrada en tu historial")
         st.table(datos_guardados.get("desvios", []))
         
@@ -639,7 +640,7 @@ if modulo_activo == MOD_RELEVAMIENTO:
             st.download_button(
                 label="📥 Descargar Word (.docx)",
                 data=st.session_state["rel_word"],
-                file_name=f"Informe_HyS_{st.session_state['rel_base']}.docx",
+                file_name=f"Informe_HyS_{base_rel}.docx",
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 use_container_width=True
             )
@@ -647,7 +648,7 @@ if modulo_activo == MOD_RELEVAMIENTO:
             st.download_button(
                 label="📕 Descargar PDF (.pdf)",
                 data=st.session_state["rel_pdf"],
-                file_name=f"Informe_HyS_{st.session_state['rel_base']}.pdf",
+                file_name=f"Informe_HyS_{base_rel}.pdf",
                 mime="application/pdf",
                 use_container_width=True
             )
@@ -655,7 +656,7 @@ if modulo_activo == MOD_RELEVAMIENTO:
             st.download_button(
                 label="📊 Descargar Excel (.xlsx)",
                 data=st.session_state["rel_excel"],
-                file_name=f"Seguimiento_HyS_{st.session_state['rel_base']}.xlsx",
+                file_name=f"Seguimiento_HyS_{base_rel}.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 use_container_width=True
             )
@@ -822,15 +823,16 @@ elif modulo_activo == MOD_CAPACITACION:
                     registrar_trabajo("Constancia de Capacitación", empresa, sector, 0, 0)
                     
                     nombre_emp_limpio = empresa.replace(' ', '_') if empresa else "Empresa"
-                    st.session_state["cap_datos"] = datos_cap
+                    st.session_state["cap_base"] = f"{nombre_emp_limpio}_{fecha}"
                     st.session_state["cap_word"] = generar_word_capacitacion(datos_cap)
                     st.session_state["cap_pdf"] = generar_pdf_capacitacion(datos_cap)
-                    st.session_state["cap_base"] = f"{nombre_emp_limpio}_{fecha}"
+                    st.session_state["cap_datos"] = datos_cap
                 except Exception as e:
                     st.error(f"Error al generar capacitación: {e}")
 
-    if "cap_datos" in st.session_state:
+    if "cap_datos" in st.session_state and "cap_word" in st.session_state:
         dc = st.session_state["cap_datos"]
+        base_cap = st.session_state.get("cap_base", f"Capacitacion_{fecha}")
         st.success("✅ Constancia de capacitación lista y registrada en tu historial")
         st.write(f"**Título:** {dc.get('titulo_capacitacion')}")
         st.write(dc.get("contenido_charla"))
@@ -840,7 +842,7 @@ elif modulo_activo == MOD_CAPACITACION:
             st.download_button(
                 label="📥 Descargar Word (.docx)",
                 data=st.session_state["cap_word"],
-                file_name=f"Capacitacion_HyS_{st.session_state['cap_base']}.docx",
+                file_name=f"Capacitacion_HyS_{base_cap}.docx",
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 use_container_width=True
             )
@@ -848,7 +850,7 @@ elif modulo_activo == MOD_CAPACITACION:
             st.download_button(
                 label="📕 Descargar PDF (.pdf)",
                 data=st.session_state["cap_pdf"],
-                file_name=f"Capacitacion_HyS_{st.session_state['cap_base']}.pdf",
+                file_name=f"Capacitacion_HyS_{base_cap}.pdf",
                 mime="application/pdf",
                 use_container_width=True
             )
@@ -1035,15 +1037,16 @@ elif modulo_activo == MOD_ATS:
                     registrar_trabajo("ATS (Análisis de Trabajo Seguro)", empresa, sector, 0, 0)
                     
                     nombre_emp_limpio = empresa.replace(' ', '_') if empresa else "Empresa"
-                    st.session_state["ats_datos"] = datos_ats
+                    st.session_state["ats_base"] = f"{nombre_emp_limpio}_{fecha}"
                     st.session_state["ats_word"] = generar_word_ats(datos_ats)
                     st.session_state["ats_pdf"] = generar_pdf_ats(datos_ats)
-                    st.session_state["ats_base"] = f"{nombre_emp_limpio}_{fecha}"
+                    st.session_state["ats_datos"] = datos_ats
                 except Exception as e:
                     st.error(f"Error al generar ATS: {e}")
 
-    if "ats_datos" in st.session_state:
+    if "ats_datos" in st.session_state and "ats_word" in st.session_state:
         da = st.session_state["ats_datos"]
+        base_ats = st.session_state.get("ats_base", f"ATS_{fecha}")
         st.success("✅ ATS generado correctamente y registrado en tu historial")
         st.table(da.get("etapas", []))
         
@@ -1052,7 +1055,7 @@ elif modulo_activo == MOD_ATS:
             st.download_button(
                 label="📥 Descargar Word (.docx)",
                 data=st.session_state["ats_word"],
-                file_name=f"ATS_HyS_{st.session_state['ats_base']}.docx",
+                file_name=f"ATS_HyS_{base_ats}.docx",
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 use_container_width=True
             )
@@ -1060,7 +1063,7 @@ elif modulo_activo == MOD_ATS:
             st.download_button(
                 label="📕 Descargar PDF (.pdf)",
                 data=st.session_state["ats_pdf"],
-                file_name=f"ATS_HyS_{st.session_state['ats_base']}.pdf",
+                file_name=f"ATS_HyS_{base_ats}.pdf",
                 mime="application/pdf",
                 use_container_width=True
             )
@@ -1303,18 +1306,19 @@ elif modulo_activo == MOD_CARGA_FUEGO:
     if st.button("🔥 Generar Memoria de Carga de Fuego", type="primary"):
         registrar_trabajo("Estudio Carga de Fuego", empresa, sector, 0, 0)
         nombre_emp_limpio = empresa.replace(' ', '_') if empresa else "Empresa"
+        st.session_state["cf_base"] = f"{nombre_emp_limpio}_{fecha}"
         st.session_state["cf_word"] = generar_word_carga_fuego()
         st.session_state["cf_pdf"] = generar_pdf_carga_fuego()
-        st.session_state["cf_base"] = f"{nombre_emp_limpio}_{fecha}"
 
     if "cf_word" in st.session_state:
+        base_cf = st.session_state.get("cf_base", f"CargaFuego_{fecha}")
         st.success("✅ Memoria de cálculo generada y registrada en tu historial")
         c1, c2 = st.columns(2)
         with c1:
             st.download_button(
                 label="📥 Descargar Word (.docx)",
                 data=st.session_state["cf_word"],
-                file_name=f"Carga_Fuego_{st.session_state['cf_base']}.docx",
+                file_name=f"Carga_Fuego_{base_cf}.docx",
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 use_container_width=True
             )
@@ -1322,7 +1326,7 @@ elif modulo_activo == MOD_CARGA_FUEGO:
             st.download_button(
                 label="📕 Descargar PDF (.pdf)",
                 data=st.session_state["cf_pdf"],
-                file_name=f"Carga_Fuego_{st.session_state['cf_base']}.pdf",
+                file_name=f"Carga_Fuego_{base_cf}.pdf",
                 mime="application/pdf",
                 use_container_width=True
             )
@@ -1478,14 +1482,15 @@ elif modulo_activo == MOD_EPP:
                     registrar_trabajo("Constancia EPP (Res. 299/11)", empresa, sector, 0, 0)
                     
                     nombre_trab_limpio = trabajador_nombre.replace(' ', '_').replace(',', '') if trabajador_nombre else "Trabajador"
-                    st.session_state["epp_lista"] = lista_items
+                    st.session_state["epp_base"] = f"{nombre_trab_limpio}_{fecha}"
                     st.session_state["epp_word"] = generar_word_epp(lista_items)
                     st.session_state["epp_pdf"] = generar_pdf_epp(lista_items)
-                    st.session_state["epp_base"] = f"{nombre_trab_limpio}_{fecha}"
+                    st.session_state["epp_lista"] = lista_items
                 except Exception as e:
                     st.error(f"Error al generar planilla de EPP: {e}")
 
-    if "epp_lista" in st.session_state:
+    if "epp_lista" in st.session_state and "epp_word" in st.session_state:
+        base_epp = st.session_state.get("epp_base", f"EPP_{fecha}")
         st.success("✅ Planilla Res. SRT 299/11 generada y registrada en tu historial")
         st.table(st.session_state["epp_lista"])
         
@@ -1494,7 +1499,7 @@ elif modulo_activo == MOD_EPP:
             st.download_button(
                 label="📥 Descargar Word (.docx)",
                 data=st.session_state["epp_word"],
-                file_name=f"EPP_Res299_{st.session_state['epp_base']}.docx",
+                file_name=f"EPP_Res299_{base_epp}.docx",
                 mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 use_container_width=True
             )
@@ -1502,7 +1507,7 @@ elif modulo_activo == MOD_EPP:
             st.download_button(
                 label="📕 Descargar PDF (.pdf)",
                 data=st.session_state["epp_pdf"],
-                file_name=f"EPP_Res299_{st.session_state['epp_base']}.pdf",
+                file_name=f"EPP_Res299_{base_epp}.pdf",
                 mime="application/pdf",
                 use_container_width=True
             )
