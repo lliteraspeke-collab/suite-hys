@@ -171,10 +171,10 @@ if modulo_activo != MOD_PERFIL:
     with st.expander("📋 Datos Generales de la Empresa / Establecimiento (Precargados desde tu Perfil)", expanded=True):
         col_g1, col_g2, col_g3 = st.columns(3)
         with col_g1:
-            empresa = st.text_input("Empresa / Razón Social", placeholder="Ej: Textil Olavarría S.R.L.")
-            cuit = st.text_input("CUIT / Dirección (Opcional)", placeholder="Ej: 30-71234567-8 - Parque Industrial")
+            empresa = st.text_input("Empresa / Razón Social", placeholder="Ej: Metalúrgica Pampeana S.A.")
+            cuit = st.text_input("CUIT / Dirección (Opcional)", placeholder="Ej: 30-71548920-6 - Parque Industrial")
         with col_g2:
-            sector = st.text_input("Sector / Frente de Obra", placeholder="Ej: Nave de tejeduría / Depósito")
+            sector = st.text_input("Sector / Frente de Obra", placeholder="Ej: Nave de Soldadura, Corte y Mecanizado")
             rubro = st.selectbox("Marco Normativo Aplicable:", RUBROS_OPCIONES)
         with col_g3:
             fecha = st.date_input("Fecha de actuación")
@@ -340,7 +340,7 @@ if modulo_activo == MOD_RELEVAMIENTO:
         observaciones = st.text_area(
             "Notas escritas del relevamiento (desvíos, condiciones inseguras, falta de EPP):",
             height=130,
-            placeholder="Ej: Falta de protección auditiva en sector telares. Tablero seccional sin tapa contratapa ni disyuntor diferencial."
+            placeholder="Ej: Amoladora angular de 7\" sin guarda protectora. Tablero seccional de soldadoras sin tapa contratapa ni disyuntor diferencial."
         )
     with col_in2:
         st.markdown("**🎙️ Dictado por Voz (Opcional):**")
@@ -670,7 +670,7 @@ elif modulo_activo == MOD_CAPACITACION:
     
     tema_cap = st.text_input(
         "Tema de la capacitación (o dejalo vacío si ya generaste un informe en el Módulo 1 para armarla sobre esos desvíos):",
-        placeholder="Ej: Uso correcto de protección auditiva, riesgo eléctrico y orden y limpieza"
+        placeholder="Ej: Uso seguro de amoladora angular, protección contra humos de soldadura y riesgo eléctrico"
     )
     duracion_cap = st.selectbox(
         "Duración estimada:",
@@ -865,7 +865,7 @@ elif modulo_activo == MOD_ATS:
     tarea_ats = st.text_area(
         "Describí la tarea crítica a realizar, herramientas y entorno:",
         height=110,
-        placeholder="Ej: Desmontaje y cambio de motor eléctrico de extractor en techo de nave industrial a 5 metros de altura utilizando escalera extensible y amoladora."
+        placeholder="Ej: Sustitución de rieles de rodadura del puente grúa a 7 metros de altura utilizando plataforma elevadora articulada, oxicorte y amoladora angular de 7 pulgadas."
     )
 
     def generar_word_ats(datos_ats):
@@ -1077,7 +1077,7 @@ elif modulo_activo == MOD_CARGA_FUEGO:
 
     col_cf1, col_cf2 = st.columns(2)
     with col_cf1:
-        superficie_m2 = st.number_input("Superficie del sector de incendio (m²):", min_value=1.0, value=150.0, step=10.0)
+        superficie_m2 = st.number_input("Superficie del sector de incendio (m²):", min_value=1.0, value=450.0, step=10.0)
     with col_cf2:
         riesgo_tipo = st.selectbox(
             "Clasificación del Riesgo predominante (Anexo VII):",
@@ -1099,9 +1099,9 @@ elif modulo_activo == MOD_CARGA_FUEGO:
     }
 
     df_materiales_base = pd.DataFrame([
-        {"Material Combustible": "Textiles / Algodón / Telas (4.200 kcal/kg)", "Peso Estimado (kg)": 800.0},
-        {"Material Combustible": "Papel / Cartón corrugado (4.000 kcal/kg)", "Peso Estimado (kg)": 250.0},
-        {"Material Combustible": "Madera / Pallets / Muebles (4.400 kcal/kg)", "Peso Estimado (kg)": 300.0},
+        {"Material Combustible": "Madera / Pallets / Muebles (4.400 kcal/kg)", "Peso Estimado (kg)": 1200.0},
+        {"Material Combustible": "Líquidos inflamables / Solventes / Aceites (10.000 kcal/kg)", "Peso Estimado (kg)": 150.0},
+        {"Material Combustible": "Plásticos / Polietileno / PVC (9.000 kcal/kg)", "Peso Estimado (kg)": 250.0},
     ])
 
     tabla_editada = st.data_editor(
@@ -1340,11 +1340,11 @@ elif modulo_activo == MOD_EPP:
 
     col_e1, col_e2, col_e3 = st.columns(3)
     with col_e1:
-        trabajador_nombre = st.text_input("Apellido y Nombre del Trabajador:", placeholder="Ej: Gómez, Juan Carlos")
+        trabajador_nombre = st.text_input("Apellido y Nombre del Trabajador:", placeholder="Ej: Fernández, Héctor Darío")
     with col_e2:
-        trabajador_dni = st.text_input("DNI / CUIL:", placeholder="Ej: 35.123.456")
+        trabajador_dni = st.text_input("DNI / CUIL:", placeholder="Ej: 20-32654987-4")
     with col_e3:
-        trabajador_puesto = st.text_input("Puesto / Tarea Habitual:", placeholder="Ej: Operario de telares y mantenimiento")
+        trabajador_puesto = st.text_input("Puesto / Tarea Habitual:", placeholder="Ej: Oficial soldador MIG/MAG y corte con amoladora")
 
     def generar_word_epp(lista_epp):
         doc = Document()
