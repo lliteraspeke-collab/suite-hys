@@ -128,14 +128,25 @@ with st.sidebar:
     
     st.divider()
     st.subheader("⚙️ Estado del Sistema")
-    api_key_guardada = perfil_actual.get("api_key", "")
-    api_key_input = st.text_input(
-        "Gemini API Key:",
-        value=api_key_guardada,
-        type="password",
-        help="Podés guardarla permanentemente desde 'Mi Perfil'."
-    )
-    api_key = api_key_input if api_key_input else api_key_guardada
+    clave_nube = ""
+    try:
+        clave_nube = st.secrets.get("GEMINI_API_KEY", "")
+    except Exception:
+        clave_nube = ""
+
+    api_key_guardada = clave_nube if clave_nube else perfil_actual.get("api_key", "")
+
+    if clave_nube:
+        api_key = clave_nube
+        st.success("🟢 Motor IA conectado")
+    else:
+        api_key_input = st.text_input(
+            "Gemini API Key:",
+            value=api_key_guardada,
+            type="password",
+            help="Podés guardarla permanentemente desde 'Mi Perfil'."
+        )
+        api_key = api_key_input if api_key_input else api_key_guardada
     
     if os.path.exists(ARCHIVO_LOGO):
         st.image(ARCHIVO_LOGO, caption="Logo guardado activo", width=130)
