@@ -13,6 +13,7 @@ import json
 import os
 import io
 import math
+import time
 from datetime import datetime
 
 # Configuración general de la página
@@ -183,6 +184,26 @@ if modulo_activo != MOD_PERFIL:
     st.divider()
 
 # ==============================================================================
+# CONSULTA SEGURA A GEMINI (CON REINTENTO AUTOMÁTICO ANTE ERROR 503)
+# ==============================================================================
+def consultar_gemini_seguro(client, contenidos, config_json=None):
+    modelos = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
+    ultimo_error = None
+    for modelo in modelos:
+        for _ in range(2):
+            try:
+                if config_json:
+                    return client.models.generate_content(model=modelo, contents=contenidos, config=config_json)
+                return client.models.generate_content(model=modelo, contents=contenidos)
+            except Exception as e:
+                ultimo_error = e
+                if "503" in str(e) or "UNAVAILABLE" in str(e) or "429" in str(e):
+                    time.sleep(2)
+                    continue
+                raise e
+    raise ultimo_error
+
+# ==============================================================================
 # FUNCIONES AUXILIARES DE FORMATO PARA WORD Y PDF
 # ==============================================================================
 def limpiar_txt_pdf(texto):
@@ -220,6 +241,7 @@ class ReportePDF(FPDF):
         self.cell(0, 10, limpiar_txt_pdf(f"Documento emitido para validación y firma profesional - Página {self.page_no()}"), align="C")
 
     def titulo_principal(self, texto):
+        self.set_x(10)
         self.set_font("Helvetica", "B", 14)
         self.set_text_color(27, 54, 93)
         self.cell(0, 10, limpiar_txt_pdf(texto), align="C", new_x="LMARGIN", new_y="NEXT")
@@ -227,6 +249,7 @@ class ReportePDF(FPDF):
 
     def subtitulo_seccion(self, texto):
         self.ln(3)
+        self.set_x(10)
         self.set_font("Helvetica", "B", 11)
         self.set_text_color(27, 54, 93)
         self.cell(0, 8, limpiar_txt_pdf(texto), new_x="LMARGIN", new_y="NEXT")
@@ -237,6 +260,7 @@ class ReportePDF(FPDF):
     def ficha_datos(self, filas):
         self.set_font("Helvetica", "", 9)
         for etiq, val in filas:
+            self.set_x(10)
             self.set_fill_color(240, 244, 248)
             self.set_text_color(0, 0, 0)
             self.set_font("Helvetica", "B", 9)
@@ -249,15 +273,18 @@ class ReportePDF(FPDF):
         if self.get_y() > 245:
             self.add_page()
         self.ln(14)
+        self.set_x(10)
         self.set_font("Helvetica", "", 9)
         self.set_text_color(0, 0, 0)
         self.cell(95, 5, "____________________________________", align="C")
         self.cell(95, 5, "____________________________________", align="C", new_x="LMARGIN", new_y="NEXT")
         
+        self.set_x(10)
         self.set_font("Helvetica", "B", 9)
         self.cell(95, 5, limpiar_txt_pdf(etiq_izq), align="C")
         self.cell(95, 5, limpiar_txt_pdf(prof), align="C", new_x="LMARGIN", new_y="NEXT")
         
+        self.set_x(10)
         self.set_font("Helvetica", "", 8)
         mat_str = mat if mat else "Servicio de Higiene y Seguridad"
         self.cell(95, 4, limpiar_txt_pdf(sub_izq), align="C")
@@ -481,9 +508,10 @@ if modulo_activo == MOD_RELEVAMIENTO:
         ])
 
         pdf.subtitulo_seccion("1. OBJETO DE LA VISITA")
+        pdf.set_x(10)
         pdf.set_font("Helvetica", "", 9.5)
         pdf.set_text_color(0, 0, 0)
-        pdf.multi_cell(0, 5, limpiar_txt_pdf(datos_json.get("objeto_visita", "")))
+        pdf.multi_cell(0, 5, limpiar_txt_pdf(datos_json.get("objeto_visita", "")), new_x="LMARGIN", new_y="NEXT")
 
         pdf.subtitulo_seccion("2. RELEVAMIENTO DE DESVÍOS Y PLAN DE ACCIÓN")
         desvios = datos_json.get("desvios", [])
@@ -527,14 +555,16 @@ if modulo_activo == MOD_RELEVAMIENTO:
                 pdf.image(img_buf, x=55, w=100)
                 pdf.ln(2)
                 texto_ep = epigrafes[idx] if idx < len(epigrafes) else f"Registro N° {idx + 1} - {sector}"
+                pdf.set_x(10)
                 pdf.set_font("Helvetica", "I", 8.5)
                 pdf.cell(0, 5, limpiar_txt_pdf(f"Figura {idx + 1}: {texto_ep}"), align="C", new_x="LMARGIN", new_y="NEXT")
                 pdf.ln(4)
             num_conc = 4
 
         pdf.subtitulo_seccion(f"{num_conc}. CONCLUSIÓN Y CONSTANCIA DE NOTIFICACIÓN")
+        pdf.set_x(10)
         pdf.set_font("Helvetica", "", 9.5)
-        pdf.multi_cell(0, 5, limpiar_txt_pdf(datos_json.get("conclusion", "")))
+        pdf.multi_cell(0, 5, limpiar_txt_pdf(datos_json.get("conclusion", "")), new_x="LMARGIN", new_y="NEXT")
         pdf.bloque_doble_firma(profesional, matricula)
 
         return bytes(pdf.output())
@@ -609,10 +639,10 @@ if modulo_activo == MOD_RELEVAMIENTO:
                         for f in fotos_subidas:
                             contenidos.append(Image.open(f))
                             
-                    res = client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
-                        contents=contenidos,
-                        config=types.GenerateContentConfig(response_mime_type="application/json")
+                    res = consultar_gemini_seguro(
+                        client,
+                        contenidos,
+                        types.GenerateContentConfig(response_mime_type="application/json")
                     )
                     datos = json.loads(res.text)
                     
@@ -763,12 +793,15 @@ elif modulo_activo == MOD_CAPACITACION:
         ])
 
         pdf.subtitulo_seccion("1. CONTENIDO TÉCNICO Y MARCO LEGAL")
+        pdf.set_x(10)
         pdf.set_font("Helvetica", "", 9.5)
-        pdf.multi_cell(0, 5, limpiar_txt_pdf(datos_cap.get("contenido_charla", "")))
+        pdf.multi_cell(0, 5, limpiar_txt_pdf(datos_cap.get("contenido_charla", "")), new_x="LMARGIN", new_y="NEXT")
 
         pdf.subtitulo_seccion("2. PUNTOS CLAVE RECORDADOS AL PERSONAL")
+        pdf.set_font("Helvetica", "", 9.5)
         for punto in datos_cap.get("puntos_clave", []):
-            pdf.multi_cell(0, 5, limpiar_txt_pdf(f"- {punto}"))
+            pdf.set_x(10)
+            pdf.multi_cell(0, 5, limpiar_txt_pdf(f"- {punto}"), new_x="LMARGIN", new_y="NEXT")
 
         pdf.subtitulo_seccion("3. REGISTRO DE ASISTENCIA DEL PERSONAL CAPACITADO")
         with pdf.table(col_widths=(12, 60, 32, 42, 44), text_align=("C", "L", "C", "L", "C"), line_height=6) as tabla:
@@ -814,10 +847,10 @@ elif modulo_activo == MOD_CAPACITACION:
                         "puntos_clave": ["Regla preventiva 1", "Regla preventiva 2", "Regla preventiva 3", "Regla preventiva 4"]
                     }}
                     """
-                    res_cap = client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
-                        contents=prompt_cap,
-                        config=types.GenerateContentConfig(response_mime_type="application/json")
+                    res_cap = consultar_gemini_seguro(
+                        client,
+                        prompt_cap,
+                        types.GenerateContentConfig(response_mime_type="application/json")
                     )
                     datos_cap = json.loads(res_cap.text)
                     registrar_trabajo("Constancia de Capacitación", empresa, sector, 0, 0)
@@ -965,8 +998,10 @@ elif modulo_activo == MOD_ATS:
 
         pdf.subtitulo_seccion("1. EPP OBLIGATORIOS Y PERMISOS ESPECIALES")
         pdf.set_font("Helvetica", "", 9)
-        pdf.multi_cell(0, 5, limpiar_txt_pdf(f"EPP Específicos: {datos_ats.get('epp_obligatorios', '')}"))
-        pdf.multi_cell(0, 5, limpiar_txt_pdf(f"Permisos / Bloqueos LOTO: {datos_ats.get('permisos_bloqueos', '')}"))
+        pdf.set_x(10)
+        pdf.multi_cell(0, 5, limpiar_txt_pdf(f"EPP Específicos: {datos_ats.get('epp_obligatorios', '')}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_x(10)
+        pdf.multi_cell(0, 5, limpiar_txt_pdf(f"Permisos / Bloqueos LOTO: {datos_ats.get('permisos_bloqueos', '')}"), new_x="LMARGIN", new_y="NEXT")
 
         pdf.subtitulo_seccion("2. DESGLOSE DE ETAPAS, RIESGOS Y MEDIDAS DE CONTROL")
         with pdf.table(col_widths=(55, 60, 75), line_height=5) as tabla:
@@ -1028,10 +1063,10 @@ elif modulo_activo == MOD_ATS:
                         ]
                     }}
                     """
-                    res_ats = client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
-                        contents=prompt_ats,
-                        config=types.GenerateContentConfig(response_mime_type="application/json")
+                    res_ats = consultar_gemini_seguro(
+                        client,
+                        prompt_ats,
+                        types.GenerateContentConfig(response_mime_type="application/json")
                     )
                     datos_ats = json.loads(res_ats.text)
                     registrar_trabajo("ATS (Análisis de Trabajo Seguro)", empresa, sector, 0, 0)
@@ -1292,6 +1327,7 @@ elif modulo_activo == MOD_CARGA_FUEGO:
                 r.cell(f"{item['kcal']:,.0f}")
 
         pdf.subtitulo_seccion("2. RESULTADOS DEL CÁLCULO (DEC. 351/79 - ANEXO VII)")
+        pdf.set_x(10)
         pdf.set_font("Helvetica", "", 9.5)
         pdf.multi_cell(0, 5.5, limpiar_txt_pdf(
             f"- Total de Calorías del Sector: {calorias_totales:,.0f} kcal\n"
@@ -1299,7 +1335,7 @@ elif modulo_activo == MOD_CARGA_FUEGO:
             f"- Carga de Fuego Resultante (Qf): {carga_fuego_kg_m2:.2f} kg/m2\n"
             f"- Potencial Extintor Mínimo Requerido: {pot_A} / {pot_B}\n"
             f"- Dotación Mínima de Extintores (1 cada 200 m2 - Art. 176): {cant_extintores_min} unidad(es)."
-        ))
+        ), new_x="LMARGIN", new_y="NEXT")
         pdf.bloque_doble_firma(profesional, matricula)
         return bytes(pdf.output())
 
@@ -1472,10 +1508,10 @@ elif modulo_activo == MOD_EPP:
                         ]
                     }}
                     """
-                    res_epp = client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
-                        contents=prompt_epp,
-                        config=types.GenerateContentConfig(response_mime_type="application/json")
+                    res_epp = consultar_gemini_seguro(
+                        client,
+                        prompt_epp,
+                        types.GenerateContentConfig(response_mime_type="application/json")
                     )
                     datos_epp = json.loads(res_epp.text)
                     lista_items = datos_epp.get("epp_lista", [])
